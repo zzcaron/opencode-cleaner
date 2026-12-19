@@ -1,0 +1,35 @@
+# 本地缓存与临时沙盒目录（含历史备份与下载文件，严禁上传）
+cache/
+tmp/
+temp/
+
+# 运行时备份与数据库文件（含对话历史、项目路径及凭证，严禁上传）
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# 构建产物（请通过 GitHub Releases 分发可执行文件）
+*.exe
+*.dll
+*.pdb
+
+# 运行时锁、临时浏览器配置与日志
+.ui-instance.lock
+.ui-profile-*/
+*.log
+
+# 环境变量与密钥文件
+.env
+.env.*
+auth.json
+
+# 系统与编辑器杂项
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

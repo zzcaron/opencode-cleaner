@@ -1,0 +1,2095 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpenCode 项目清理管家</title>
+  <style>
+    :root {
+      --bg-root: #0d1117;
+      --bg-card: #161b22;
+      --bg-elevated: #1c222b;
+      --bg-hover: #212833;
+      --border: #30363d;
+      --border-light: #3d444d;
+      --text-primary: #e6edf3;
+      --text-secondary: #8b949e;
+      --text-muted: #6e7681;
+      --accent: #58a6ff;
+      --accent-soft: rgba(88, 166, 255, 0.14);
+      --green: #3fb950;
+      --green-soft: rgba(63, 185, 80, 0.14);
+      --amber: #d29922;
+      --amber-soft: rgba(210, 153, 34, 0.15);
+      --red: #f85149;
+      --red-soft: rgba(248, 81, 73, 0.15);
+      --purple: #a371f7;
+      --purple-soft: rgba(163, 113, 247, 0.15);
+      --radius: 10px;
+      --font-sans: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      --font-mono: "Cascadia Code", "Consolas", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-root);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      user-select: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 顶部栏 */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .lock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid rgba(63, 185, 80, 0.3);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .db-pill {
+      max-width: 340px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      user-select: text;
+    }
+
+    /* 按钮基础样式 */
+    button {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      padding: 6px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--border-light);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+    button.primary:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+    button.danger {
+      background: #da3633;
+      border-color: #f85149;
+      color: #fff;
+    }
+    button.danger:hover:not(:disabled) {
+      background: #b62324;
+    }
+    button.ghost-btn {
+      padding: 3px 8px;
+      font-size: 11px;
+      background: transparent;
+    }
+    button.accent-ghost {
+      padding: 3px 8px;
+      font-size: 11px;
+      background: var(--accent-soft);
+      border-color: rgba(88, 166, 255, 0.3);
+      color: var(--accent);
+    }
+    button.accent-ghost:hover:not(:disabled) {
+      background: rgba(88, 166, 255, 0.24);
+    }
+
+    /* 统计卡片区 */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding: 12px 20px 8px;
+      flex-shrink: 0;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .stat-label {
+      color: var(--text-secondary);
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .stat-value {
+      font-size: 18px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    /* 状态提示条 */
+    .status-strip {
+      margin: 4px 20px 8px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .status-strip.warn {
+      background: var(--amber-soft);
+      border-color: rgba(210, 153, 34, 0.35);
+      color: #e3b341;
+    }
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: var(--green);
+    }
+    .dot.warn { background: var(--amber); }
+    .dot.idle { background: var(--text-muted); }
+
+    /* 主体内容区 */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 0 20px;
+    }
+    .tabs-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: 9px 14px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .tab-btn:hover:not(:disabled) {
+      background: transparent;
+      color: var(--text-primary);
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .tab-badge {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .tab-badge.warn {
+      background: var(--amber-soft);
+      border-color: rgba(210, 153, 34, 0.35);
+      color: #e3b341;
+    }
+
+    /* 工具栏 */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 240px;
+      position: relative;
+    }
+    .search-box input {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 12px;
+      color: var(--text-primary);
+      font-size: 12px;
+      outline: none;
+    }
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+    .quick-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      padding: 5px 10px;
+      font-size: 11px;
+      border-radius: 999px;
+    }
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .hint-inline {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* 列表表格容器 */
+    .table-wrap {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      padding: 9px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    thead th.sortable {
+      cursor: pointer;
+    }
+    thead th.sortable:hover {
+      color: var(--text-primary);
+      background: var(--bg-hover);
+    }
+    .sort-arrow {
+      margin-left: 4px;
+      font-size: 10px;
+      color: var(--accent);
+    }
+    tbody td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+    tbody tr.clickable-row {
+      cursor: pointer;
+    }
+    tbody tr:hover {
+      background: var(--bg-hover);
+    }
+    tbody tr.selected {
+      background: rgba(88, 166, 255, 0.09);
+    }
+    tbody tr.disabled-row {
+      opacity: 0.72;
+      cursor: default;
+    }
+
+    input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+    input[type="checkbox"]:disabled {
+      cursor: not-allowed;
+    }
+
+    .path-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .path-main {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .path-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      user-select: text;
+    }
+    .badges {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .badge.red { background: var(--red-soft); color: var(--red); }
+    .badge.amber { background: var(--amber-soft); color: #e3b341; }
+    .badge.blue { background: var(--accent-soft); color: var(--accent); }
+    .badge.purple { background: var(--purple-soft); color: #c297ff; }
+    .badge.slate { background: rgba(139, 148, 158, 0.16); color: var(--text-secondary); }
+    .badge.green { background: var(--green-soft); color: var(--green); }
+
+    .titles-preview {
+      font-size: 11px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .num {
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+    .muted {
+      color: var(--text-secondary);
+      font-size: 11px;
+    }
+    .sess-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    /* 孤儿与日志维护卡片 */
+    .gc-panel {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .gc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .gc-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .gc-card.checked {
+      border-color: var(--accent);
+      background: rgba(88, 166, 255, 0.06);
+    }
+    .gc-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .gc-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .gc-metric {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .gc-detail {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .gc-list {
+      max-height: 130px;
+      overflow-y: auto;
+      background: var(--bg-root);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      user-select: text;
+    }
+    .gc-actions-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      flex-wrap: wrap;
+    }
+
+    /* 底部操作栏 */
+    .footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px;
+      margin-top: 10px;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 12px;
+    }
+    .footer-summary {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .footer-summary strong {
+      color: var(--text-primary);
+    }
+
+    /* 侧滑抽屉（会话下钻管理） */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      justify-content: flex-end;
+      z-index: 90;
+    }
+    .drawer-backdrop.open {
+      display: flex;
+    }
+    .drawer {
+      width: min(820px, 92vw);
+      height: 100%;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -16px 0 40px rgba(0, 0, 0, 0.55);
+    }
+    .drawer-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .drawer-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .drawer-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      word-break: break-all;
+      user-select: text;
+    }
+    .drawer-toolbar {
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .drawer-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .drawer-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* 弹窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 120;
+      padding: 20px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      width: 100%;
+      max-width: 580px;
+      max-height: 85vh;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--bg-elevated);
+    }
+    .confirm-list {
+      max-height: 220px;
+      overflow-y: auto;
+      background: var(--bg-root);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      user-select: text;
+    }
+    .safety-box {
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--green-soft);
+      border: 1px solid rgba(63, 185, 80, 0.3);
+      color: var(--green);
+      font-size: 12px;
+    }
+    .warn-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(210, 153, 34, 0.35);
+      color: #e3b341;
+      font-size: 12px;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .input-field {
+      width: 100%;
+      background: var(--bg-root);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+    .input-field:focus { border-color: var(--accent); }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 200;
+    }
+    .toast {
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-light);
+      color: var(--text-primary);
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      max-width: 400px;
+    }
+    .toast.ok { border-color: var(--green); }
+    .toast.err { border-color: var(--red); color: #ffaba8; }
+
+    .empty-state {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 顶部标题与数据库切换 -->
+    <header class="header">
+      <div class="brand">
+        <div class="logo">OC</div>
+        <div>
+          <div class="brand-title">
+            <span>OpenCode 项目清理管家</span>
+            <span class="lock-pill">🔒 安全模式：绝不动本地硬盘代码</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="db-pill" id="dbPathText" title="当前数据库路径">正在加载...</div>
+        <button id="btnSwitchDb">切换数据库</button>
+        <button id="btnRefresh">刷新扫描</button>
+      </div>
+    </header>
+
+    <!-- 关键指标卡片 -->
+    <section class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-label"><span>A 区 · 独立项目 (project)</span></div>
+        <div class="stat-value"><span id="statA">-</span><span class="stat-sub" id="statASub">-</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><span>B 区 · global 散落目录</span></div>
+        <div class="stat-value"><span id="statB">-</span><span class="stat-sub" id="statBSub">-</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><span>独立会话总数 / 快照总计</span></div>
+        <div class="stat-value"><span id="statSess">-</span><span class="stat-sub" id="statSnapTotal">-</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">
+          <span>数据库体积 / 可回收空闲页</span>
+          <button class="ghost-btn" id="btnQuickVacuum">压缩</button>
+        </div>
+        <div class="stat-value"><span id="statDbSize">-</span><span class="stat-sub" id="statFree">-</span></div>
+      </div>
+    </section>
+
+    <!-- 服务与环境状态条 -->
+    <div class="status-strip" id="statusStrip">
+      <span id="statusText"><span class="dot idle"></span>正在探测 OpenCode 环境...</span>
+      <span class="muted" id="backupCountHint">备份: -</span>
+    </div>
+
+    <!-- 主内容 Tabs -->
+    <main class="main">
+      <div class="tabs-row">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="A">A 区 · 独立项目表 <span class="tab-badge" id="badgeA">0</span></button>
+          <button class="tab-btn" data-tab="B">B 区 · global 散落目录 <span class="tab-badge" id="badgeB">0</span></button>
+          <button class="tab-btn" data-tab="GC">孤儿与日志维护 <span class="tab-badge" id="badgeGc">0</span></button>
+          <button class="tab-btn" data-tab="BACKUPS">备份与恢复 <span class="tab-badge" id="badgeBak">0</span></button>
+        </div>
+        <span class="hint-inline" id="rowHint">点击行可勾选 · 按住 Shift 连续选择 · 点击列头排序</span>
+      </div>
+
+      <!-- 过滤与快捷选中栏（A/B 共用） -->
+      <div class="toolbar" id="abToolbar">
+        <div class="search-box">
+          <input id="searchInput" type="text" placeholder="搜索项目路径、项目 ID 或代表会话标题..." />
+        </div>
+        <div class="quick-chips">
+          <button class="chip" id="chipOnlyWarn">仅看异常/待清项</button>
+          <button class="chip" id="chipGhost">全选幽灵目录</button>
+          <button class="chip" id="chipEmpty">全选 0 会话空项目</button>
+          <button class="chip" id="chipSys">全选系统/父目录</button>
+          <button class="chip" id="chipClearSel">清空已选</button>
+        </div>
+      </div>
+
+      <!-- 备份栏 -->
+      <div class="toolbar" id="bakToolbar" style="display:none;">
+        <div class="muted">备份存放于工具同级目录 <code>./backups/</code>（常规备份保留 5 份，恢复前自动快照独立保留 2 份）。</div>
+        <div class="quick-chips">
+          <button id="btnCreateBackup">立即创建备份</button>
+          <button id="btnOpenBackups">打开备份文件夹</button>
+        </div>
+      </div>
+
+      <!-- 表格/面板视图 -->
+      <div class="table-wrap" id="tableContainer"></div>
+    </main>
+
+    <!-- 底部操作栏 -->
+    <footer class="footer-bar">
+      <div class="footer-summary" id="footerSummary">当前未选择任何清理目标</div>
+      <div style="display:flex; gap:8px;">
+        <button id="btnClearAllFooter">取消全选</button>
+        <button class="danger" id="btnDeleteSelected" disabled>清理选中项目（保留本地文件）</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 二级会话管理侧滑抽屉 -->
+  <div class="drawer-backdrop" id="sessionDrawer">
+    <div class="drawer">
+      <div class="drawer-header">
+        <div style="min-width:0;">
+          <div class="drawer-title" id="drawerTitle">会话清单管理</div>
+          <div class="drawer-sub" id="drawerSubtitle">-</div>
+        </div>
+        <button class="ghost-btn" id="btnCloseDrawer">✕ 关闭</button>
+      </div>
+      <div class="drawer-toolbar">
+        <div class="search-box" style="min-width:200px;">
+          <input id="drawerSearchInput" type="text" placeholder="过滤会话标题或 ID..." />
+        </div>
+        <div class="quick-chips">
+          <button class="chip" id="chipSess30d">全选 >30 天</button>
+          <button class="chip" id="chipSess7d">全选 >7 天</button>
+          <button class="chip" id="chipSessEmpty">全选空/无标题</button>
+          <button class="chip" id="chipSessClear">清空</button>
+        </div>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+      <div class="drawer-footer">
+        <div class="footer-summary" id="drawerSummary">未选择会话</div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <label class="check-row" style="font-size:11px; color:var(--text-secondary);">
+            <input type="checkbox" id="chkDrawerVacuum" />
+            <span>清理后压缩</span>
+          </label>
+          <button class="danger" id="btnCleanDrawerSessions" disabled>清理选中会话</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认删除弹窗 -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="confirmModalTitle">确认清理 OpenCode 项目记录</span>
+        <button class="ghost-btn" onclick="closeModal('confirmModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="safety-box">
+          🔒 <strong>硬锁定保护：</strong>仅删除 OpenCode 数据库记录、搜索索引、内部快照与会话缓存，<strong>绝不删除本地硬盘中的任何代码或文件夹</strong>。
+        </div>
+        <div class="muted" id="confirmStatsText"></div>
+        <div class="confirm-list" id="confirmItemsList"></div>
+        <label class="check-row">
+          <input type="checkbox" id="chkAutoVacuum" checked />
+          <span>清理完成后自动执行 <code>VACUUM</code> 压缩数据库（释放空闲页空间）</span>
+        </label>
+        <div class="muted">执行前会自动停止 OpenCode 后台服务并在 <code>./backups/</code> 创建安全备份，完成后自动重启服务。</div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeModal('confirmModal')">取消</button>
+        <button class="danger" id="btnConfirmExecute">确认清理</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 桌面端占锁提示弹窗 -->
+  <div class="modal-backdrop" id="lockModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>检测到 OpenCode 桌面端或进程正在运行</span>
+        <button class="ghost-btn" onclick="closeModal('lockModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="warn-box">
+          为防止损坏数据库或中断您正在进行的对话，工具不会强行结束桌面端窗口。请先手动关闭以下进程后点击“重新检测并继续”：
+        </div>
+        <div class="confirm-list" id="lockProcList"></div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeModal('lockModal')">取消</button>
+        <button class="primary" id="btnRetryAfterLock">我已关闭，重新检测并继续</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 切换数据库弹窗 -->
+  <div class="modal-backdrop" id="switchDbModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>切换 OpenCode 数据库路径</span>
+        <button class="ghost-btn" onclick="closeModal('switchDbModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="muted">可输入另一台电脑导出的或测试用的 <code>opencode.db</code> 完整路径：</div>
+        <input class="input-field" id="inputDbPath" type="text" placeholder="例如: C:\Users\<用户名>\.local\share\opencode\opencode.db" />
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeModal('switchDbModal')">取消</button>
+        <button class="primary" id="btnConfirmSwitchDb">确定切换</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 容器 -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    const TOKEN = new URLSearchParams(location.search).get('token') || '';
+    const state = {
+      activeTab: 'A',
+      search: '',
+      onlyWarn: false,
+      data: null,
+      selectedA: new Set(),
+      selectedB: new Set(),
+      lastAnchorA: null,
+      lastAnchorB: null,
+      sortA: { key: 'lastTime', dir: 'desc' },
+      sortB: { key: 'lastTime', dir: 'desc' },
+      gcOpts: {
+        cleanDbOrphans: true,
+        cleanSnapshots: true,
+        cleanCache: true,
+        truncateLogs: false,
+        autoVacuum: false,
+      },
+      drawer: {
+        open: false,
+        scope: null,
+        projectId: '',
+        directory: '',
+        label: '',
+        loading: false,
+        data: null,
+        search: '',
+        sort: { key: 'lastTime', dir: 'desc' },
+        selectedSids: new Set(),
+        lastAnchorSid: null,
+      },
+      confirmMode: 'projects', // 'projects' | 'sessions' | 'gc'
+      pendingRetryFn: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function fmtMB(bytes) {
+      return ((Number(bytes) || 0) / 1024 / 1024).toFixed(2) + ' MB';
+    }
+
+    function fmtTime(ts) {
+      if (!ts) return '-';
+      const ms = ts > 1e12 ? ts : ts * 1000;
+      const d = new Date(ms);
+      if (isNaN(d.getTime())) return '-';
+      const p = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    function toMs(ts) {
+      if (!ts) return 0;
+      return ts > 1e12 ? ts : ts * 1000;
+    }
+
+    function esc(str) {
+      return String(str || '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function toast(msg, type = 'ok') {
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      $('toastWrap').appendChild(el);
+      setTimeout(() => el.remove(), 4600);
+    }
+
+    function openModal(id) { $(id).classList.add('open'); }
+    function closeModal(id) { $(id).classList.remove('open'); }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-oc-token': TOKEN,
+          ...(opts.headers || {}),
+        },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(json.error || `HTTP ${res.status}`);
+        err.status = res.status;
+        err.payload = json;
+        throw err;
+      }
+      return json;
+    }
+
+    function tagBadgeHtml(tag) {
+      if (tag.includes('幽灵')) return `<span class="badge red">${esc(tag)}</span>`;
+      if (tag.includes('系统')) return `<span class="badge amber">${esc(tag)}</span>`;
+      if (tag.includes('全局配置') || tag.includes('内置global桶')) return `<span class="badge blue">${esc(tag)}</span>`;
+      if (tag.includes('重复') || tag.includes('含global快照')) return `<span class="badge purple">${esc(tag)}</span>`;
+      if (tag.includes('A区')) return `<span class="badge green">${esc(tag)}</span>`;
+      return `<span class="badge slate">${esc(tag)}</span>`;
+    }
+
+    function sortIndicator(sortObj, key) {
+      if (sortObj.key !== key) return '';
+      return `<span class="sort-arrow">${sortObj.dir === 'asc' ? '▲' : '▼'}</span>`;
+    }
+
+    function compareValues(a, b, key, dir) {
+      const mul = dir === 'asc' ? 1 : -1;
+      const va = a[key];
+      const vb = b[key];
+      if (typeof va === 'string' || typeof vb === 'string') {
+        return String(va || '').localeCompare(String(vb || ''), 'zh-CN') * mul;
+      }
+      return ((Number(va) || 0) - (Number(vb) || 0)) * mul;
+    }
+
+    function renderStatsAndStatus() {
+      const d = state.data;
+      if (!d) return;
+      $('dbPathText').textContent = d.dbPath || '未检测到 opencode.db';
+      $('dbPathText').title = d.dbPath || '';
+      $('badgeBak').textContent = (d.backups || []).length;
+      $('backupCountHint').textContent = `已有备份: ${(d.backups || []).length} 份`;
+
+      if (!d.dbExists || !d.scan) {
+        $('statA').textContent = '-';
+        $('statB').textContent = '-';
+        $('statSess').textContent = '-';
+        $('statSnapTotal').textContent = '-';
+        $('statDbSize').textContent = '-';
+        $('statFree').textContent = '请点击右上角切换数据库';
+        $('badgeA').textContent = '0';
+        $('badgeB').textContent = '0';
+        $('badgeGc').textContent = '0';
+        $('statusStrip').className = 'status-strip warn';
+        $('statusText').innerHTML = '<span class="dot warn"></span>未自动找到 opencode.db，请点击右上角“切换数据库”手动指定。';
+        return;
+      }
+
+      const { dbInfo, projects, globalDirs, orphans } = d.scan;
+      $('statA').textContent = projects.length;
+      const aWarn = projects.filter((p) => !p.isGlobalBucket && (!p.exists || p.sessCount === 0 || p.isBroadSys || p.isDuplicate)).length;
+      $('statASub').textContent = `含异常/空/重复 ${aWarn} 项`;
+      $('badgeA').textContent = projects.length;
+
+      $('statB').textContent = globalDirs.length;
+      const bGhost = globalDirs.filter((g) => !g.exists).length;
+      $('statBSub').textContent = `其中幽灵目录 ${bGhost} 组`;
+      $('badgeB').textContent = globalDirs.length;
+
+      $('statSess').textContent = dbInfo.uniqueSessions;
+      $('statSnapTotal').textContent = `快照 ${fmtMB(dbInfo.snapshotTotalBytes || 0)}`;
+      $('statDbSize').textContent = fmtMB(dbInfo.fileSize);
+      $('statFree').textContent = `可释放空闲 ${fmtMB(dbInfo.freelistBytes)}`;
+
+      const gcTotal = orphans ? orphans.summary.totalItems + orphans.logs.count : 0;
+      const gcBadge = $('badgeGc');
+      gcBadge.textContent = orphans ? orphans.summary.totalItems + (orphans.logs.totalBytes > 0 ? 1 : 0) : 0;
+      gcBadge.className = gcTotal > 0 ? 'tab-badge warn' : 'tab-badge';
+
+      const strip = $('statusStrip');
+      if (!d.manageService) {
+        strip.className = 'status-strip';
+        $('statusText').innerHTML = '<span class="dot idle"></span>自定义 / 沙盒数据库模式（操作不启停本机 OpenCode 服务）';
+      } else if (d.processes.guiCount > 0) {
+        strip.className = 'status-strip warn';
+        $('statusText').innerHTML = `<span class="dot warn"></span>检测到 ${d.processes.guiCount} 个 OpenCode 桌面/交互窗口正在运行（执行清理前需先手动关闭）`;
+      } else if (d.processes.serviceCount > 0) {
+        strip.className = 'status-strip';
+        $('statusText').innerHTML = '<span class="dot"></span>OpenCode 后台服务运行中（清理或压缩时将自动安全停止并在完成后恢复）';
+      } else {
+        strip.className = 'status-strip';
+        $('statusText').innerHTML = '<span class="dot idle"></span>OpenCode 后台服务未运行（可直接安全清理）';
+      }
+    }
+
+    function getFilteredA() {
+      const projects = (state.data && state.data.scan && state.data.scan.projects) || [];
+      const q = state.search.trim().toLowerCase();
+      const filtered = projects.filter((p) => {
+        if (state.onlyWarn && (p.isGlobalBucket || (p.exists && p.sessCount > 0 && !p.isBroadSys && !p.isDuplicate))) {
+          return false;
+        }
+        if (!q) return true;
+        return (
+          p.worktree.toLowerCase().includes(q) ||
+          p.id.toLowerCase().includes(q) ||
+          (p.titles || []).some((t) => t.toLowerCase().includes(q))
+        );
+      });
+      return filtered.sort((a, b) => compareValues(a, b, state.sortA.key, state.sortA.dir));
+    }
+
+    function getFilteredB() {
+      const dirs = (state.data && state.data.scan && state.data.scan.globalDirs) || [];
+      const q = state.search.trim().toLowerCase();
+      const filtered = dirs.filter((g) => {
+        if (state.onlyWarn && g.exists && !g.isBroadSys && !g.alsoInA) {
+          return false;
+        }
+        if (!q) return true;
+        return (
+          g.directory.toLowerCase().includes(q) ||
+          (g.titles || []).some((t) => t.toLowerCase().includes(q))
+        );
+      });
+      return filtered.sort((a, b) => compareValues(a, b, state.sortB.key, state.sortB.dir));
+    }
+
+    function toggleSort(which, key) {
+      const target = which === 'A' ? state.sortA : which === 'B' ? state.sortB : state.drawer.sort;
+      if (target.key === key) {
+        target.dir = target.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        target.key = key;
+        target.dir = key === 'worktree' || key === 'directory' || key === 'title' ? 'asc' : 'desc';
+      }
+      if (which === 'DRAWER') renderDrawerBody();
+      else renderTable();
+    }
+
+    function applyRangeSelection(orderedKeys, selectedSet, anchorKey, targetKey, checked) {
+      const idxA = orderedKeys.indexOf(anchorKey);
+      const idxB = orderedKeys.indexOf(targetKey);
+      if (idxA === -1 || idxB === -1) {
+        if (checked) selectedSet.add(targetKey); else selectedSet.delete(targetKey);
+        return;
+      }
+      const start = Math.min(idxA, idxB);
+      const end = Math.max(idxA, idxB);
+      for (let i = start; i <= end; i++) {
+        if (checked) selectedSet.add(orderedKeys[i]); else selectedSet.delete(orderedKeys[i]);
+      }
+    }
+
+    window.handleRowClickA = (e, id) => {
+      if (e.target.closest('button, input, a')) return;
+      const list = getFilteredA().filter((p) => !p.isGlobalBucket);
+      const target = list.find((p) => p.id === id);
+      if (!target) return;
+      const nextChecked = !state.selectedA.has(id);
+      if (e.shiftKey && state.lastAnchorA) {
+        applyRangeSelection(list.map((p) => p.id), state.selectedA, state.lastAnchorA, id, nextChecked);
+      } else {
+        if (nextChecked) state.selectedA.add(id); else state.selectedA.delete(id);
+      }
+      state.lastAnchorA = id;
+      renderTable();
+      renderFooter();
+    };
+
+    window.handleCheckboxA = (e, id) => {
+      e.stopPropagation();
+      const nextChecked = e.target.checked;
+      const list = getFilteredA().filter((p) => !p.isGlobalBucket);
+      if (e.shiftKey && state.lastAnchorA) {
+        applyRangeSelection(list.map((p) => p.id), state.selectedA, state.lastAnchorA, id, nextChecked);
+      } else {
+        if (nextChecked) state.selectedA.add(id); else state.selectedA.delete(id);
+      }
+      state.lastAnchorA = id;
+      renderTable();
+      renderFooter();
+    };
+
+    window.handleRowClickB = (e, dir) => {
+      if (e.target.closest('button, input, a')) return;
+      const list = getFilteredB();
+      const nextChecked = !state.selectedB.has(dir);
+      if (e.shiftKey && state.lastAnchorB) {
+        applyRangeSelection(list.map((g) => g.directory), state.selectedB, state.lastAnchorB, dir, nextChecked);
+      } else {
+        if (nextChecked) state.selectedB.add(dir); else state.selectedB.delete(dir);
+      }
+      state.lastAnchorB = dir;
+      renderTable();
+      renderFooter();
+    };
+
+    window.handleCheckboxB = (e, dir) => {
+      e.stopPropagation();
+      const nextChecked = e.target.checked;
+      const list = getFilteredB();
+      if (e.shiftKey && state.lastAnchorB) {
+        applyRangeSelection(list.map((g) => g.directory), state.selectedB, state.lastAnchorB, dir, nextChecked);
+      } else {
+        if (nextChecked) state.selectedB.add(dir); else state.selectedB.delete(dir);
+      }
+      state.lastAnchorB = dir;
+      renderTable();
+      renderFooter();
+    };
+
+    window.toggleAllA = (checked) => {
+      for (const p of getFilteredA()) {
+        if (p.isGlobalBucket) continue;
+        if (checked) state.selectedA.add(p.id); else state.selectedA.delete(p.id);
+      }
+      renderTable();
+      renderFooter();
+    };
+    window.toggleAllB = (checked) => {
+      for (const g of getFilteredB()) {
+        if (checked) state.selectedB.add(g.directory); else state.selectedB.delete(g.directory);
+      }
+      renderTable();
+      renderFooter();
+    };
+
+    function renderGcPanel(wrap) {
+      const o = state.data && state.data.scan && state.data.scan.orphans;
+      if (!o) {
+        wrap.innerHTML = '<div class="empty-state">未加载数据库，无法执行孤儿体检。</div>';
+        return;
+      }
+
+      const snapListHtml = o.snapshots.items.length > 0
+        ? `<div class="gc-list">${o.snapshots.items.map((x) => `<div>[${esc(x.kind)}] ${esc(x.label)} (${fmtMB(x.bytes)})</div>`).join('')}</div>`
+        : '<div class="muted">当前无孤儿快照目录。</div>';
+
+      const shellListHtml = o.cache.shellItems.length > 0
+        ? `<div class="gc-list">${o.cache.shellItems.map((x) => `<div>shell/${esc(x.id)} (${x.files} 文件, ${fmtMB(x.bytes)})</div>`).join('')}</div>`
+        : '<div class="muted">当前无孤儿 shell 目录。</div>';
+
+      const logListHtml = o.logs.items.length > 0
+        ? `<div class="gc-list">${o.logs.items.map((x) => `<div>${esc(x.name)} (${fmtMB(x.bytes)})</div>`).join('')}</div>`
+        : '<div class="muted">当前无非空日志文件。</div>';
+
+      wrap.innerHTML = `
+        <div class="gc-panel">
+          <div class="safety-box">
+            🧹 <strong>全局孤儿与日志维护：</strong>精准回收历史删除遗留的无主数据、无引用 Git 快照、终端输出缓存及超大运行日志。<strong>硬锁定保护：绝不触碰任何本地代码项目目录。</strong>
+          </div>
+          <div class="gc-grid">
+            <div class="gc-card ${state.gcOpts.cleanDbOrphans ? 'checked' : ''}">
+              <div class="gc-card-head">
+                <label class="gc-title">
+                  <input type="checkbox" ${state.gcOpts.cleanDbOrphans ? 'checked' : ''} onchange="state.gcOpts.cleanDbOrphans = this.checked; renderTable();" />
+                  <span>数据库历史孤儿记录</span>
+                </label>
+                <span class="gc-metric">${o.db.totalCount} 条 / ${fmtMB(o.db.totalBytes)}</span>
+              </div>
+              <div class="gc-detail">
+                event_sequence 孤儿: <strong>${o.db.eventSeqCount}</strong> · search_doc 孤儿: <strong>${o.db.searchDocCount}</strong><br/>
+                无引用 Blob (含 REPL): <strong>${o.db.replBlobCount + o.db.blobCount + o.db.blobV2Count}</strong> · job/artifact/automation: <strong>${o.db.jobCount + o.db.artifactCount + o.db.automationCount}</strong>
+              </div>
+            </div>
+
+            <div class="gc-card ${state.gcOpts.cleanSnapshots ? 'checked' : ''}">
+              <div class="gc-card-head">
+                <label class="gc-title">
+                  <input type="checkbox" ${state.gcOpts.cleanSnapshots ? 'checked' : ''} onchange="state.gcOpts.cleanSnapshots = this.checked; renderTable();" />
+                  <span>无主 Git 快照目录</span>
+                </label>
+                <span class="gc-metric">${o.snapshots.count} 个 / ${fmtMB(o.snapshots.totalBytes)}</span>
+              </div>
+              <div class="gc-detail">自动扫描 <code>snapshot/</code> 及 <code>snapshot/global/&lt;hash&gt;</code>，仅回收已无任何存活项目与会话引用的快照。</div>
+              ${snapListHtml}
+            </div>
+
+            <div class="gc-card ${state.gcOpts.cleanCache ? 'checked' : ''}">
+              <div class="gc-card-head">
+                <label class="gc-title">
+                  <input type="checkbox" ${state.gcOpts.cleanCache ? 'checked' : ''} onchange="state.gcOpts.cleanCache = this.checked; renderTable();" />
+                  <span>无主 shell 与 storage 缓存</span>
+                </label>
+                <span class="gc-metric">${o.cache.totalCount} 项 / ${fmtMB(o.cache.totalBytes)}</span>
+              </div>
+              <div class="gc-detail">
+                孤儿 <code>shell/&lt;project_id&gt;</code>: <strong>${o.cache.shellCount}</strong> 个 (${fmtMB(o.cache.shellBytes)}) ·
+                孤儿 <code>storage/ses_*.json</code>: <strong>${o.cache.storageCount}</strong> 个 (${fmtMB(o.cache.storageBytes)})
+              </div>
+              ${shellListHtml}
+            </div>
+
+            <div class="gc-card ${state.gcOpts.truncateLogs ? 'checked' : ''}">
+              <div class="gc-card-head">
+                <label class="gc-title">
+                  <input type="checkbox" ${state.gcOpts.truncateLogs ? 'checked' : ''} onchange="state.gcOpts.truncateLogs = this.checked; renderTable();" />
+                  <span>截断运行日志（可选）</span>
+                </label>
+                <span class="gc-metric">${o.logs.count} 个 / ${fmtMB(o.logs.totalBytes)}</span>
+              </div>
+              <div class="gc-detail">将 <code>dataDir/log/*.log</code> 安全清空为 0 字节（保留文件本身）。若 OpenCode 正在写入日志，将自动跳过占用文件。</div>
+              ${logListHtml}
+            </div>
+          </div>
+
+          <div class="gc-actions-bar">
+            <label class="check-row">
+              <input type="checkbox" ${state.gcOpts.autoVacuum ? 'checked' : ''} onchange="state.gcOpts.autoVacuum = this.checked;" />
+              <span>维护完成后顺带执行 <code>VACUUM</code> 压缩数据库</span>
+            </label>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="muted">预计可回收磁盘空间：<strong>${fmtMB(o.summary.totalReclaimableBytes)}</strong></span>
+              <button class="primary" onclick="openGcConfirm()" ${!state.gcOpts.cleanDbOrphans && !state.gcOpts.cleanSnapshots && !state.gcOpts.cleanCache && !state.gcOpts.truncateLogs ? 'disabled' : ''}>执行选中维护清理</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTable() {
+      const wrap = $('tableContainer');
+      const tab = state.activeTab;
+      $('abToolbar').style.display = tab === 'A' || tab === 'B' ? 'flex' : 'none';
+      $('bakToolbar').style.display = tab === 'BACKUPS' ? 'flex' : 'none';
+      $('rowHint').style.display = tab === 'A' || tab === 'B' ? 'inline' : 'none';
+
+      if (!state.data || (!state.data.scan && tab !== 'BACKUPS')) {
+        wrap.innerHTML = '<div class="empty-state">未加载数据库，请点击右上角“切换数据库”。</div>';
+        return;
+      }
+
+      if (tab === 'A') {
+        const list = getFilteredA();
+        if (list.length === 0) {
+          wrap.innerHTML = '<div class="empty-state">没有符合当前筛选条件的 A 区项目。</div>';
+          return;
+        }
+        const selectable = list.filter((p) => !p.isGlobalBucket);
+        const allChecked = selectable.length > 0 && selectable.every((p) => state.selectedA.has(p.id));
+        const rowsHtml = list.map((p) => {
+          const checked = state.selectedA.has(p.id);
+          const badges = p.tags.map(tagBadgeHtml).join('');
+          const titleLine = (p.titles && p.titles.length > 0)
+            ? `<div class="titles-preview">会话例: ${esc(p.titles.join(' / '))}</div>`
+            : '';
+          const openBtn = p.exists
+            ? `<button class="ghost-btn" onclick="openFolder(${esc(JSON.stringify(p.worktree))})">打开目录</button>`
+            : '';
+          const manageBtn = !p.isGlobalBucket && p.sessCount > 0
+            ? `<button class="accent-ghost" onclick="openSessionDrawer('A', ${esc(JSON.stringify(p.id))}, '', ${esc(JSON.stringify(p.worktree))})">管理会话</button>`
+            : '';
+          return `
+            <tr class="${checked ? 'selected' : ''} ${p.isGlobalBucket ? 'disabled-row' : 'clickable-row'}" onmousedown="if(event.shiftKey) event.preventDefault()" onclick="${p.isGlobalBucket ? '' : `handleRowClickA(event, ${esc(JSON.stringify(p.id))})`}">
+              <td style="width:38px; text-align:center;">
+                <input type="checkbox" ${checked ? 'checked' : ''} ${p.isGlobalBucket ? 'disabled title="内置 global 桶不可整行删，请切到 B 区按目录选择"' : ''} onclick="handleCheckboxA(event, ${esc(JSON.stringify(p.id))})" />
+              </td>
+              <td style="width:58px;"><span class="num muted">${esc(p.code)}</span></td>
+              <td>
+                <div class="path-cell">
+                  <div class="path-main">
+                    <span class="path-text" title="${esc(p.worktree)}">${esc(p.worktree)}</span>
+                    ${openBtn}
+                  </div>
+                  ${badges ? `<div class="badges">${badges}</div>` : ''}
+                  ${titleLine}
+                </div>
+              </td>
+              <td style="width:128px;">
+                <div class="sess-cell">
+                  <span class="num">${p.sessCount} <span class="muted">(v1:${p.v1}/v2:${p.v2})</span></span>
+                  ${manageBtn}
+                </div>
+              </td>
+              <td style="width:98px;"><span class="num" title="${p.globalSnapBytes > 0 ? `含 global 桶映射快照 ${fmtMB(p.globalSnapBytes)}` : ''}">${p.snapBytes > 0 ? fmtMB(p.snapBytes) : '-'}</span></td>
+              <td style="width:132px;"><span class="muted">${fmtTime(p.lastTime)}</span></td>
+            </tr>`;
+        }).join('');
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th style="width:38px; text-align:center;"><input type="checkbox" ${allChecked ? 'checked' : ''} onchange="toggleAllA(this.checked)" /></th>
+                <th style="width:58px;">编号</th>
+                <th class="sortable" onclick="toggleSort('A','worktree')">工作区路径 (worktree) / 状态与预览${sortIndicator(state.sortA, 'worktree')}</th>
+                <th class="sortable" style="width:128px;" onclick="toggleSort('A','sessCount')">会话数${sortIndicator(state.sortA, 'sessCount')}</th>
+                <th class="sortable" style="width:98px;" onclick="toggleSort('A','snapBytes')">快照占用${sortIndicator(state.sortA, 'snapBytes')}</th>
+                <th class="sortable" style="width:132px;" onclick="toggleSort('A','lastTime')">最后活跃${sortIndicator(state.sortA, 'lastTime')}</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>`;
+      } else if (tab === 'B') {
+        const list = getFilteredB();
+        if (list.length === 0) {
+          wrap.innerHTML = '<div class="empty-state">当前 global 桶中没有符合条件的散落目录。</div>';
+          return;
+        }
+        const allChecked = list.length > 0 && list.every((g) => state.selectedB.has(g.directory));
+        const rowsHtml = list.map((g) => {
+          const checked = state.selectedB.has(g.directory);
+          const badges = g.tags.map(tagBadgeHtml).join('');
+          const titleLine = (g.titles && g.titles.length > 0)
+            ? `<div class="titles-preview">会话例: ${esc(g.titles.join(' / '))}</div>`
+            : '';
+          const openBtn = g.exists
+            ? `<button class="ghost-btn" onclick="openFolder(${esc(JSON.stringify(g.directory))})">打开目录</button>`
+            : '';
+          const manageBtn = g.sessCount > 0
+            ? `<button class="accent-ghost" onclick="openSessionDrawer('B', 'global', ${esc(JSON.stringify(g.directory))}, ${esc(JSON.stringify(g.directory))})">管理会话</button>`
+            : '';
+          return `
+            <tr class="${checked ? 'selected' : ''} clickable-row" onmousedown="if(event.shiftKey) event.preventDefault()" onclick="handleRowClickB(event, ${esc(JSON.stringify(g.directory))})">
+              <td style="width:38px; text-align:center;">
+                <input type="checkbox" ${checked ? 'checked' : ''} onclick="handleCheckboxB(event, ${esc(JSON.stringify(g.directory))})" />
+              </td>
+              <td style="width:58px;"><span class="num muted">${esc(g.code)}</span></td>
+              <td>
+                <div class="path-cell">
+                  <div class="path-main">
+                    <span class="path-text" title="${esc(g.directory)}">${esc(g.directory)}</span>
+                    ${openBtn}
+                  </div>
+                  ${badges ? `<div class="badges">${badges}</div>` : ''}
+                  ${titleLine}
+                </div>
+              </td>
+              <td style="width:128px;">
+                <div class="sess-cell">
+                  <span class="num">${g.sessCount} <span class="muted">(v1:${g.v1}/v2:${g.v2})</span></span>
+                  ${manageBtn}
+                </div>
+              </td>
+              <td style="width:98px;"><span class="num">${g.snapBytes > 0 ? fmtMB(g.snapBytes) : '-'}</span></td>
+              <td style="width:132px;"><span class="muted">${fmtTime(g.lastTime)}</span></td>
+            </tr>`;
+        }).join('');
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th style="width:38px; text-align:center;"><input type="checkbox" ${allChecked ? 'checked' : ''} onchange="toggleAllB(this.checked)" /></th>
+                <th style="width:58px;">编号</th>
+                <th class="sortable" onclick="toggleSort('B','directory')">目录路径 (directory) / 状态与预览${sortIndicator(state.sortB, 'directory')}</th>
+                <th class="sortable" style="width:128px;" onclick="toggleSort('B','sessCount')">会话数${sortIndicator(state.sortB, 'sessCount')}</th>
+                <th class="sortable" style="width:98px;" onclick="toggleSort('B','snapBytes')">快照占用${sortIndicator(state.sortB, 'snapBytes')}</th>
+                <th class="sortable" style="width:132px;" onclick="toggleSort('B','lastTime')">最近活跃${sortIndicator(state.sortB, 'lastTime')}</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>`;
+      } else if (tab === 'GC') {
+        renderGcPanel(wrap);
+      } else {
+        const backups = (state.data && state.data.backups) || [];
+        if (backups.length === 0) {
+          wrap.innerHTML = '<div class="empty-state">暂无备份记录。执行清理、压缩或点击“立即创建备份”后将自动保存在 ./backups/。</div>';
+          return;
+        }
+        const rowsHtml = backups.map((b) => `
+          <tr>
+            <td>
+              <div class="path-main">
+                <span class="path-text">${esc(b.name)}</span>
+                ${b.isPreRestore ? '<span class="badge purple">恢复前自动快照</span>' : '<span class="badge blue">常规备份</span>'}
+              </div>
+            </td>
+            <td style="width:110px;"><span class="num">${fmtMB(b.size)}</span></td>
+            <td style="width:150px;"><span class="muted">${fmtTime(b.mtime)}</span></td>
+            <td style="width:120px; text-align:right;">
+              <button onclick="restoreBackup(${esc(JSON.stringify(b.name))})">恢复此备份</button>
+            </td>
+          </tr>`).join('');
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>备份文件名 / 类型</th>
+                <th style="width:110px;">文件大小</th>
+                <th style="width:150px;">创建时间</th>
+                <th style="width:120px; text-align:right;">操作</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>`;
+      }
+    }
+
+    function renderFooter() {
+      const aCount = state.selectedA.size;
+      const bCount = state.selectedB.size;
+      const scan = state.data && state.data.scan;
+      if (!scan || (aCount === 0 && bCount === 0)) {
+        $('footerSummary').textContent = '当前未选择任何清理目标';
+        $('btnDeleteSelected').disabled = true;
+        return;
+      }
+      const sidSet = new Set();
+      let snapBytes = 0;
+      for (const p of scan.projects) {
+        if (state.selectedA.has(p.id)) {
+          p.sids.forEach((s) => sidSet.add(s));
+          snapBytes += p.snapBytes;
+        }
+      }
+      for (const g of scan.globalDirs) {
+        if (state.selectedB.has(g.directory)) {
+          g.sids.forEach((s) => sidSet.add(s));
+          snapBytes += g.snapBytes || 0;
+        }
+      }
+      $('footerSummary').innerHTML = `已选中 <strong>A区 ${aCount} 项</strong> · <strong>B区 ${bCount} 项</strong> · 预计清理会话 <strong>${sidSet.size} 条</strong> · 关联快照 <strong>${fmtMB(snapBytes)}</strong>`;
+      $('btnDeleteSelected').disabled = false;
+    }
+
+    function renderAll() {
+      renderStatsAndStatus();
+      renderTable();
+      renderFooter();
+    }
+
+    // ============================================================
+    // 二级会话下钻侧滑抽屉
+    // ============================================================
+
+    function getFilteredDrawerSessions() {
+      const roots = (state.drawer.data && state.drawer.data.roots) || [];
+      const q = state.drawer.search.trim().toLowerCase();
+      const filtered = roots.filter((r) => {
+        if (!q) return true;
+        return r.title.toLowerCase().includes(q) || r.id.toLowerCase().includes(q);
+      });
+      return filtered.sort((a, b) => compareValues(a, b, state.drawer.sort.key, state.drawer.sort.dir));
+    }
+
+    function renderDrawerFooter() {
+      const roots = (state.drawer.data && state.drawer.data.roots) || [];
+      let count = 0;
+      let totalSids = 0;
+      let bytes = 0;
+      for (const r of roots) {
+        if (state.drawer.selectedSids.has(r.id)) {
+          count++;
+          totalSids += 1 + (r.childCount || 0);
+          bytes += r.estBytes || 0;
+        }
+      }
+      if (count === 0) {
+        $('drawerSummary').textContent = '未选择任何会话';
+        $('btnCleanDrawerSessions').disabled = true;
+      } else {
+        $('drawerSummary').innerHTML = `已选 <strong>${count} 条主会话</strong>（含子会话共 <strong>${totalSids} 条</strong>）· 估算体积 <strong>${fmtMB(bytes)}</strong>`;
+        $('btnCleanDrawerSessions').disabled = false;
+      }
+    }
+
+    function renderDrawerBody() {
+      const body = $('drawerBody');
+      if (state.drawer.loading) {
+        body.innerHTML = '<div class="empty-state">正在统计会话占用...</div>';
+        renderDrawerFooter();
+        return;
+      }
+      const list = getFilteredDrawerSessions();
+      if (list.length === 0) {
+        body.innerHTML = '<div class="empty-state">没有符合条件的会话。</div>';
+        renderDrawerFooter();
+        return;
+      }
+      const allChecked = list.length > 0 && list.every((r) => state.drawer.selectedSids.has(r.id));
+      const rowsHtml = list.map((r) => {
+        const checked = state.drawer.selectedSids.has(r.id);
+        const badges = [];
+        if (r.isUntitled) badges.push('<span class="badge amber">无标题/默认名</span>');
+        if (r.isEmpty) badges.push('<span class="badge slate">0消息空会话</span>');
+        if (r.childCount > 0) badges.push(`<span class="badge blue">含 ${r.childCount} 子会话</span>`);
+        if (r.inV1 && r.inV2) badges.push('<span class="badge purple">v1+v2</span>');
+        return `
+          <tr class="${checked ? 'selected' : ''} clickable-row" onmousedown="if(event.shiftKey) event.preventDefault()" onclick="handleDrawerRowClick(event, ${esc(JSON.stringify(r.id))})">
+            <td style="width:36px; text-align:center;">
+              <input type="checkbox" ${checked ? 'checked' : ''} onclick="handleDrawerCheckbox(event, ${esc(JSON.stringify(r.id))})" />
+            </td>
+            <td>
+              <div class="path-cell">
+                <div class="path-main">
+                  <span class="path-text" title="${esc(r.title)}">${esc(r.title)}</span>
+                </div>
+                <div class="badges">
+                  <span class="muted" style="font-family:var(--font-mono);">${esc(r.id)}</span>
+                  ${badges.join('')}
+                </div>
+              </div>
+            </td>
+            <td style="width:76px;"><span class="num">${r.msgCount}</span></td>
+            <td style="width:94px;"><span class="num">${fmtMB(r.estBytes)}</span></td>
+            <td style="width:130px;"><span class="muted">${fmtTime(r.lastTime)}</span></td>
+          </tr>`;
+      }).join('');
+      body.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px; text-align:center;"><input type="checkbox" ${allChecked ? 'checked' : ''} onchange="toggleAllDrawer(this.checked)" /></th>
+              <th class="sortable" onclick="toggleSort('DRAWER','title')">会话标题 / ID${sortIndicator(state.drawer.sort, 'title')}</th>
+              <th class="sortable" style="width:76px;" onclick="toggleSort('DRAWER','msgCount')">消息数${sortIndicator(state.drawer.sort, 'msgCount')}</th>
+              <th class="sortable" style="width:94px;" onclick="toggleSort('DRAWER','estBytes')">体积估算${sortIndicator(state.drawer.sort, 'estBytes')}</th>
+              <th class="sortable" style="width:130px;" onclick="toggleSort('DRAWER','lastTime')">最后活跃${sortIndicator(state.drawer.sort, 'lastTime')}</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>`;
+      renderDrawerFooter();
+    }
+
+    window.handleDrawerRowClick = (e, sid) => {
+      if (e.target.closest('button, input, a')) return;
+      const list = getFilteredDrawerSessions();
+      const nextChecked = !state.drawer.selectedSids.has(sid);
+      if (e.shiftKey && state.drawer.lastAnchorSid) {
+        applyRangeSelection(list.map((r) => r.id), state.drawer.selectedSids, state.drawer.lastAnchorSid, sid, nextChecked);
+      } else {
+        if (nextChecked) state.drawer.selectedSids.add(sid); else state.drawer.selectedSids.delete(sid);
+      }
+      state.drawer.lastAnchorSid = sid;
+      renderDrawerBody();
+    };
+
+    window.handleDrawerCheckbox = (e, sid) => {
+      e.stopPropagation();
+      const nextChecked = e.target.checked;
+      const list = getFilteredDrawerSessions();
+      if (e.shiftKey && state.drawer.lastAnchorSid) {
+        applyRangeSelection(list.map((r) => r.id), state.drawer.selectedSids, state.drawer.lastAnchorSid, sid, nextChecked);
+      } else {
+        if (nextChecked) state.drawer.selectedSids.add(sid); else state.drawer.selectedSids.delete(sid);
+      }
+      state.drawer.lastAnchorSid = sid;
+      renderDrawerBody();
+    };
+
+    window.toggleAllDrawer = (checked) => {
+      for (const r of getFilteredDrawerSessions()) {
+        if (checked) state.drawer.selectedSids.add(r.id); else state.drawer.selectedSids.delete(r.id);
+      }
+      renderDrawerBody();
+    };
+
+    window.openSessionDrawer = async (scope, projectId, directory, label) => {
+      state.drawer.open = true;
+      state.drawer.scope = scope;
+      state.drawer.projectId = projectId;
+      state.drawer.directory = directory;
+      state.drawer.label = label;
+      state.drawer.loading = true;
+      state.drawer.search = '';
+      state.drawer.selectedSids.clear();
+      state.drawer.lastAnchorSid = null;
+      $('drawerSearchInput').value = '';
+      $('drawerTitle').textContent = `${scope === 'A' ? 'A区项目' : 'B区目录'}会话管理`;
+      $('drawerSubtitle').textContent = label;
+      $('sessionDrawer').classList.add('open');
+      renderDrawerBody();
+
+      try {
+        const qs = new URLSearchParams({ scope, projectId, directory }).toString();
+        const data = await api(`/api/sessions?${qs}`);
+        state.drawer.data = data;
+        $('drawerTitle').textContent = `${scope === 'A' ? 'A区项目' : 'B区目录'}会话管理（共 ${data.totalSessions} 条 / 约 ${fmtMB(data.totalBytes)}）`;
+      } catch (e) {
+        toast(`加载会话列表失败: ${e.message}`, 'err');
+      } finally {
+        state.drawer.loading = false;
+        renderDrawerBody();
+      }
+    };
+
+    function closeDrawer() {
+      state.drawer.open = false;
+      $('sessionDrawer').classList.remove('open');
+    }
+
+    async function reloadDrawerIfOpen() {
+      if (!state.drawer.open) return;
+      const { scope, projectId, directory, label } = state.drawer;
+      await window.openSessionDrawer(scope, projectId, directory, label);
+    }
+
+    window.openFolder = async (targetPath) => {
+      try {
+        await api('/api/open-folder', { method: 'POST', body: JSON.stringify({ targetPath }) });
+      } catch (e) {
+        toast(`打开目录失败: ${e.message}`, 'err');
+      }
+    };
+
+    function handleLockError(err, retryFn) {
+      if (err.status === 409 && err.payload && err.payload.error === 'LOCKED_BY_GUI') {
+        state.pendingRetryFn = retryFn;
+        $('lockProcList').innerHTML = (err.payload.processes || [])
+          .map((p) => `<div>[PID ${p.pid}] ${esc(p.name)}</div>`)
+          .join('');
+        openModal('lockModal');
+        return true;
+      }
+      return false;
+    }
+
+    window.restoreBackup = async (backupName) => {
+      if (!confirm(`确定要用备份 ${backupName} 覆盖当前 opencode.db 吗？\n\n（覆盖前工具会自动保存一份“恢复前自动快照”，支持随时回退）`)) return;
+      const run = async () => {
+        try {
+          const res = await api('/api/restore', { method: 'POST', body: JSON.stringify({ backupName }) });
+          state.data = res.state;
+          state.selectedA.clear();
+          state.selectedB.clear();
+          closeDrawer();
+          renderAll();
+          const preMsg = res.preRestoreBackup ? `（已自动保存后悔药快照: ${res.preRestoreBackup}）` : '';
+          toast(`已恢复备份 ${backupName} ${preMsg}`);
+        } catch (e) {
+          if (!handleLockError(e, run)) toast(`恢复失败: ${e.message}`, 'err');
+        }
+      };
+      await run();
+    };
+
+    window.openGcConfirm = () => {
+      const o = state.data && state.data.scan && state.data.scan.orphans;
+      if (!o) return;
+      const lines = [];
+      if (state.gcOpts.cleanDbOrphans) lines.push(`[DB 孤儿记录] ${o.db.totalCount} 条（event_sequence ${o.db.eventSeqCount} / search_doc ${o.db.searchDocCount} / blob ${o.db.replBlobCount + o.db.blobCount + o.db.blobV2Count} / job 等 ${o.db.jobCount + o.db.artifactCount + o.db.automationCount}）`);
+      if (state.gcOpts.cleanSnapshots) lines.push(`[无主快照目录] ${o.snapshots.count} 个（约 ${fmtMB(o.snapshots.totalBytes)}）`);
+      if (state.gcOpts.cleanCache) lines.push(`[无主缓存] shell ${o.cache.shellCount} 个 + storage ${o.cache.storageCount} 个（约 ${fmtMB(o.cache.totalBytes)}）`);
+      if (state.gcOpts.truncateLogs) lines.push(`[截断运行日志] ${o.logs.count} 个 .log 文件（约 ${fmtMB(o.logs.totalBytes)}）`);
+      if (lines.length === 0) return;
+
+      state.confirmMode = 'gc';
+      $('confirmModalTitle').textContent = '确认执行孤儿与日志维护';
+      $('confirmStatsText').textContent = '将执行以下安全维护操作：';
+      $('confirmItemsList').innerHTML = lines.map((l) => `<div>${esc(l)}</div>`).join('');
+      $('chkAutoVacuum').checked = state.gcOpts.autoVacuum;
+      openModal('confirmModal');
+    };
+
+    async function refreshScan() {
+      try {
+        state.data = await api('/api/scan');
+        if (state.data.scan) {
+          const validA = new Set(state.data.scan.projects.map((p) => p.id));
+          const validB = new Set(state.data.scan.globalDirs.map((g) => g.directory));
+          for (const id of [...state.selectedA]) if (!validA.has(id)) state.selectedA.delete(id);
+          for (const dir of [...state.selectedB]) if (!validB.has(dir)) state.selectedB.delete(dir);
+        }
+        renderAll();
+      } catch (e) {
+        toast(`扫描失败: ${e.message}`, 'err');
+      }
+    }
+
+    // 绑定顶部与工具栏事件
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.activeTab = btn.dataset.tab;
+        renderTable();
+      });
+    });
+
+    $('searchInput').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderTable();
+    });
+
+    $('chipOnlyWarn').addEventListener('click', (e) => {
+      state.onlyWarn = !state.onlyWarn;
+      e.currentTarget.classList.toggle('active', state.onlyWarn);
+      renderTable();
+    });
+
+    $('chipGhost').addEventListener('click', () => {
+      if (!state.data || !state.data.scan) return;
+      let added = 0;
+      for (const p of state.data.scan.projects) {
+        if (!p.isGlobalBucket && !p.exists) { state.selectedA.add(p.id); added++; }
+      }
+      for (const g of state.data.scan.globalDirs) {
+        if (!g.exists) { state.selectedB.add(g.directory); added++; }
+      }
+      renderAll();
+      toast(added > 0 ? `已全选 A/B 两区共 ${added} 个幽灵项` : '未发现目录不存在的幽灵项');
+    });
+
+    $('chipEmpty').addEventListener('click', () => {
+      if (!state.data || !state.data.scan) return;
+      let added = 0;
+      for (const p of state.data.scan.projects) {
+        if (!p.isGlobalBucket && !p.isProtectedCfg && p.sessCount === 0) {
+          state.selectedA.add(p.id);
+          added++;
+        }
+      }
+      renderAll();
+      toast(added > 0 ? `已勾选 A 区 ${added} 个 0 会话空项目（已跳过全局配置目录）` : 'A 区没有 0 会话空项目');
+    });
+
+    $('chipSys').addEventListener('click', () => {
+      if (!state.data || !state.data.scan) return;
+      let added = 0;
+      for (const p of state.data.scan.projects) {
+        if (!p.isGlobalBucket && !p.isProtectedCfg && p.isBroadSys) { state.selectedA.add(p.id); added++; }
+      }
+      for (const g of state.data.scan.globalDirs) {
+        if (g.isBroadSys) { state.selectedB.add(g.directory); added++; }
+      }
+      renderAll();
+      toast(added > 0 ? `已勾选 ${added} 个系统/父级目录项` : '未发现系统/父级目录项');
+    });
+
+    const clearSelection = () => {
+      state.selectedA.clear();
+      state.selectedB.clear();
+      renderAll();
+    };
+    $('chipClearSel').addEventListener('click', clearSelection);
+    $('btnClearAllFooter').addEventListener('click', clearSelection);
+    $('btnRefresh').addEventListener('click', refreshScan);
+
+    // 抽屉事件绑定
+    $('btnCloseDrawer').addEventListener('click', closeDrawer);
+    $('sessionDrawer').addEventListener('click', (e) => {
+      if (e.target === $('sessionDrawer')) closeDrawer();
+    });
+    $('drawerSearchInput').addEventListener('input', (e) => {
+      state.drawer.search = e.target.value;
+      renderDrawerBody();
+    });
+    const selectSessionsOlderThan = (days) => {
+      const roots = (state.drawer.data && state.drawer.data.roots) || [];
+      const cutoff = Date.now() - days * 86400 * 1000;
+      let added = 0;
+      for (const r of roots) {
+        if (toMs(r.lastTime) > 0 && toMs(r.lastTime) < cutoff) {
+          state.drawer.selectedSids.add(r.id);
+          added++;
+        }
+      }
+      renderDrawerBody();
+      toast(added > 0 ? `已勾选 ${added} 条超过 ${days} 天未活跃的会话` : `没有超过 ${days} 天未活跃的会话`);
+    };
+    $('chipSess30d').addEventListener('click', () => selectSessionsOlderThan(30));
+    $('chipSess7d').addEventListener('click', () => selectSessionsOlderThan(7));
+    $('chipSessEmpty').addEventListener('click', () => {
+      const roots = (state.drawer.data && state.drawer.data.roots) || [];
+      let added = 0;
+      for (const r of roots) {
+        if (r.isEmpty || r.isUntitled) {
+          state.drawer.selectedSids.add(r.id);
+          added++;
+        }
+      }
+      renderDrawerBody();
+      toast(added > 0 ? `已勾选 ${added} 条空/无标题会话` : '没有符合条件的空/无标题会话');
+    });
+    $('chipSessClear').addEventListener('click', () => {
+      state.drawer.selectedSids.clear();
+      renderDrawerBody();
+    });
+    $('btnCleanDrawerSessions').addEventListener('click', () => {
+      const roots = (state.drawer.data && state.drawer.data.roots) || [];
+      const picked = roots.filter((r) => state.drawer.selectedSids.has(r.id));
+      if (picked.length === 0) return;
+      state.confirmMode = 'sessions';
+      $('confirmModalTitle').textContent = '确认精准清理选中会话';
+      $('confirmStatsText').textContent = `将在「${state.drawer.label}」下删除 ${picked.length} 条主会话（连同关联子会话，保留项目及其他对话）：`;
+      $('confirmItemsList').innerHTML = picked
+        .map((r) => `<div>${esc(r.title)} <span style="color:#6e7681;">(${esc(r.id)} · ${fmtMB(r.estBytes)})</span></div>`)
+        .join('');
+      $('chkAutoVacuum').checked = $('chkDrawerVacuum').checked;
+      openModal('confirmModal');
+    });
+
+    $('btnSwitchDb').addEventListener('click', () => {
+      $('inputDbPath').value = (state.data && state.data.dbPath) || '';
+      openModal('switchDbModal');
+    });
+    $('btnConfirmSwitchDb').addEventListener('click', async () => {
+      try {
+        const res = await api('/api/switch-db', {
+          method: 'POST',
+          body: JSON.stringify({ dbPath: $('inputDbPath').value }),
+        });
+        state.data = res;
+        state.selectedA.clear();
+        state.selectedB.clear();
+        closeDrawer();
+        closeModal('switchDbModal');
+        renderAll();
+        toast('已切换数据库');
+      } catch (e) {
+        toast(e.message, 'err');
+      }
+    });
+
+    $('btnCreateBackup').addEventListener('click', async () => {
+      try {
+        const res = await api('/api/backup', { method: 'POST' });
+        state.data.backups = res.backups;
+        renderAll();
+        toast('已生成最新数据库备份');
+      } catch (e) {
+        toast(`备份失败: ${e.message}`, 'err');
+      }
+    });
+    $('btnOpenBackups').addEventListener('click', () => openFolder('__BACKUPS__'));
+
+    $('btnQuickVacuum').addEventListener('click', async () => {
+      if (!confirm('将先自动生成备份并执行 VACUUM 压缩数据库，确认继续吗？')) return;
+      const run = async () => {
+        try {
+          $('btnQuickVacuum').disabled = true;
+          const res = await api('/api/vacuum', { method: 'POST' });
+          state.data = res.state;
+          renderAll();
+          toast(`压缩完成：${fmtMB(res.vacuum.before)} -> ${fmtMB(res.vacuum.after)}（释放 ${fmtMB(res.vacuum.saved)}）`);
+        } catch (e) {
+          if (!handleLockError(e, run)) toast(`压缩失败: ${e.message}`, 'err');
+        } finally {
+          $('btnQuickVacuum').disabled = false;
+        }
+      };
+      await run();
+    });
+
+    $('btnDeleteSelected').addEventListener('click', () => {
+      const scan = state.data && state.data.scan;
+      if (!scan) return;
+      const aItems = scan.projects.filter((p) => state.selectedA.has(p.id));
+      const bItems = scan.globalDirs.filter((g) => state.selectedB.has(g.directory));
+      const lines = [
+        ...aItems.map((p) => `[A区 ${p.code}] ${p.worktree} (会话:${p.sessCount}, 快照:${fmtMB(p.snapBytes)})`),
+        ...bItems.map((g) => `[B区 ${g.code}] ${g.directory} (会话:${g.sessCount}, 快照:${fmtMB(g.snapBytes || 0)})`),
+      ];
+      state.confirmMode = 'projects';
+      $('confirmModalTitle').textContent = '确认清理 OpenCode 项目记录';
+      $('confirmStatsText').textContent = `即将清理 A区 ${aItems.length} 项 + B区 ${bItems.length} 组：`;
+      $('confirmItemsList').innerHTML = lines.map((l) => `<div>${esc(l)}</div>`).join('');
+      const hasSessions = aItems.some((p) => p.sessCount > 0) || bItems.length > 0;
+      $('chkAutoVacuum').checked = hasSessions || scan.dbInfo.freelistBytes >= 50 * 1024 * 1024;
+      openModal('confirmModal');
+    });
+
+    $('btnConfirmExecute').addEventListener('click', async () => {
+      const run = async () => {
+        const btn = $('btnConfirmExecute');
+        btn.disabled = true;
+        btn.textContent = '正在执行...';
+        try {
+          if (state.confirmMode === 'gc') {
+            const res = await api('/api/gc', {
+              method: 'POST',
+              body: JSON.stringify({
+                ...state.gcOpts,
+                autoVacuum: $('chkAutoVacuum').checked,
+              }),
+            });
+            closeModal('confirmModal');
+            state.data = res.state;
+            renderAll();
+            const g = res.gcRes;
+            const vacMsg = g.vacuumRes ? `，数据库已压缩至 ${fmtMB(g.vacuumRes.after)}` : '';
+            toast(`维护完成：孤儿记录 ${g.deletedEventSeq + g.deletedSearchDocs + g.deletedBlobs + g.deletedJobs + g.deletedArtifacts + g.deletedAutomations} 条、快照 ${g.removedSnapDirs} 个、缓存 ${g.removedShellDirs + g.removedStorageFiles} 项、日志 ${g.truncatedLogs} 个（释放磁盘 ${fmtMB(g.reclaimedDiskBytes)}${vacMsg}）`);
+          } else if (state.confirmMode === 'sessions') {
+            const sessionIds = [...state.drawer.selectedSids];
+            const res = await api('/api/clean-sessions', {
+              method: 'POST',
+              body: JSON.stringify({
+                sessionIds,
+                autoVacuum: $('chkAutoVacuum').checked,
+              }),
+            });
+            closeModal('confirmModal');
+            state.data = res.state;
+            renderAll();
+            const vacMsg = res.vacuumRes ? `，已压缩至 ${fmtMB(res.vacuumRes.after)}` : '';
+            toast(`会话清理完成：删除 ${res.cleanRes.deletedUniqueSessions} 条会话（含子会话）${vacMsg}`);
+            await reloadDrawerIfOpen();
+          } else {
+            const res = await api('/api/clean', {
+              method: 'POST',
+              body: JSON.stringify({
+                aIds: [...state.selectedA],
+                bDirs: [...state.selectedB],
+                autoVacuum: $('chkAutoVacuum').checked,
+              }),
+            });
+            closeModal('confirmModal');
+            state.data = res.state;
+            state.selectedA.clear();
+            state.selectedB.clear();
+            renderAll();
+            const vacMsg = res.vacuumRes ? `，已压缩至 ${fmtMB(res.vacuumRes.after)}` : '';
+            toast(`清理成功：project ${res.cleanRes.deletedProjectCount} 条、会话 ${res.cleanRes.deletedUniqueSessions} 条、快照 ${res.cleanRes.removedSnapDirs} 个、shell ${res.cleanRes.removedShellDirs} 个${vacMsg}`);
+          }
+        } catch (e) {
+          if (!handleLockError(e, run)) toast(`执行失败: ${e.message}`, 'err');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '确认清理';
+        }
+      };
+      await run();
+    });
+
+    $('btnRetryAfterLock').addEventListener('click', async () => {
+      closeModal('lockModal');
+      if (state.pendingRetryFn) {
+        const fn = state.pendingRetryFn;
+        state.pendingRetryFn = null;
+        await fn();
+      }
+    });
+
+    // 定时发送心跳包，让后台核心在窗口关闭后自动安全退出（刷新 F5 不受影响）
+    setInterval(() => {
+      fetch('/api/heartbeat', {
+        method: 'POST',
+        headers: { 'x-oc-token': TOKEN },
+      }).catch(() => {});
+    }, 2000);
+
+    refreshScan();
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "main": "src/opencode-cleaner.cjs",
+  "output": "opencode-cleaner/opencode-cleaner.exe",
+  "disableExperimentalSEAWarning": true,
+  "useCodeCache": true,
+  "assets": {
+    "ui.html": "src/ui.html"
+  }
+}
