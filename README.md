@@ -11,7 +11,7 @@
   * 常规备份 `opencode_backup_*.db`：每次清理、维护或压缩前自动生成（`VACUUM INTO` + 完整性校验），滚动保留最近 5 份。
   * 恢复前自动快照 `opencode_pre_restore_*.db`：从任意备份恢复前自动保存当前数据库状态，独立滚动保留最近 2 份（不挤占常规备份配额）。
 
-> **分发提示**：向他人分享或上传 GitHub Releases 时，只需上传 `opencode-cleaner.exe`（不要包含本机运行后生成的 `backups\` 目录）。
+> **分发提示**：向他人分享时，只需上传 `opencode-cleaner.exe`（不要包含本机运行后生成的 `backups\` 目录）。
 
 ## 核心功能亮点
 
