@@ -1,5 +1,7 @@
 # OpenCode 项目清理管家（单文件桌面便携版）
 
+> 因为open code最新版无法删除项目，所以才有了这个项目
+
 这是一个**真·单文件、免安装、零外部依赖**的 Windows 桌面软件。只需将单个 **`opencode-cleaner.exe`** 发送或发布到 GitHub Releases（可选附带本 `README.md`），在任意 Windows 10/11 电脑双击即可直接运行，用于直观浏览并安全清理 OpenCode 中不再需要的历史项目、单条会话、孤儿记录与内部缓存。
 
 ## 文件说明
